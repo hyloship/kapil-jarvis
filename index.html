@@ -1,0 +1,251 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d19">
+<title>KAPIL JARVIS</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d19;color:#eaf2ff;
+ font-family:Arial,sans-serif;min-height:100vh;
+}
+header{
+ padding:22px 20px;display:flex;justify-content:space-between;
+ align-items:center;border-bottom:1px solid #1b2b42;
+}
+.logo{font-size:20px;font-weight:bold;letter-spacing:2px}
+.status{font-size:12px;color:#46e6bd}
+main{max-width:650px;margin:auto;padding:20px}
+.sub{text-align:center;color:#8ca2bd;font-size:13px}
+h1{text-align:center;font-size:27px;letter-spacing:3px}
+.orb-area{
+ display:flex;justify-content:center;align-items:center;
+ padding:30px 0;
+}
+.orb{
+ width:175px;height:175px;border-radius:50%;
+ background:radial-gradient(circle,#43d9ff 0%,#1269bd 35%,#101c43 70%);
+ box-shadow:0 0 35px #167acb,0 0 85px #0754a566;
+ border:2px solid #69dfff;
+ animation:pulse 3s infinite;
+}
+.orb.listening{
+ animation:listen .7s infinite alternate;
+ box-shadow:0 0 55px #21e9c5;
+}
+@keyframes pulse{
+ 50%{transform:scale(1.05);filter:brightness(1.3)}
+}
+@keyframes listen{
+ to{transform:scale(1.13);filter:brightness(1.6)}
+}
+#state{text-align:center;color:#50d9ff;margin:5px}
+.controls{display:flex;justify-content:center;gap:12px;margin:22px 0}
+button{
+ border:0;border-radius:14px;padding:14px 20px;
+ font-size:14px;font-weight:bold;cursor:pointer;
+}
+.primary{background:#16a9e5;color:white}
+.secondary{background:#1b2b42;color:#dcecff}
+.chat{
+ background:#101a2a;border:1px solid #23344e;
+ border-radius:18px;padding:15px;height:300px;
+ overflow-y:auto;
+}
+.msg{padding:11px 13px;margin:9px 0;border-radius:12px;
+ line-height:1.5;font-size:14px;white-space:pre-wrap}
+.bot{background:#172c45;color:#dcecff;margin-right:25px}
+.user{background:#075b80;color:white;margin-left:25px}
+.inputrow{display:flex;gap:8px;margin-top:12px}
+input{
+ flex:1;min-width:0;background:#111e30;color:white;
+ border:1px solid #29405c;border-radius:12px;
+ padding:14px;font-size:15px;outline:none;
+}
+.send{background:#16a9e5;color:white}
+.footer{text-align:center;color:#647b99;font-size:11px;padding:20px}
+</style>
+</head>
+
+<body>
+
+<header>
+ <div class="logo">KAPIL <span style="color:#32caff">JARVIS</span></div>
+ <div class="status">● SYSTEM ONLINE</div>
+</header>
+
+<main>
+ <h1>PERSONAL AI</h1>
+ <p class="sub">YOUR PERSONAL VOICE ASSISTANT</p>
+
+ <div class="orb-area">
+  <div class="orb" id="orb"></div>
+ </div>
+
+ <div id="state">SYSTEM READY</div>
+
+ <div class="controls">
+  <button class="primary" onclick="startListening()">🎙 LISTEN</button>
+  <button class="secondary" onclick="stopSpeaking()">■ STOP</button>
+ </div>
+
+ <div class="chat" id="chat">
+  <div class="msg bot">Namaste Kapil! Main JARVIS hoon. Boliye, main sun raha hoon.</div>
+ </div>
+
+ <div class="inputrow">
+  <input id="message" placeholder="Type your command..."
+   onkeydown="if(event.key==='Enter')sendMessage()">
+  <button class="send" onclick="sendMessage()">SEND</button>
+ </div>
+
+ <div class="footer">
+  KAPIL JARVIS PROFESSIONAL 1.0<br>
+  Voice recognition requires browser support and microphone permission.
+ </div>
+</main>
+
+<script>
+const chat = document.getElementById("chat");
+const state = document.getElementById("state");
+const orb = document.getElementById("orb");
+
+function addMessage(text,who){
+ const div=document.createElement("div");
+ div.className="msg "+who;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+}
+
+function speak(text){
+ if(!("speechSynthesis" in window)){
+  state.textContent="VOICE OUTPUT NOT SUPPORTED";
+  return;
+ }
+ window.speechSynthesis.cancel();
+ const speech=new SpeechSynthesisUtterance(text);
+ speech.lang="hi-IN";
+ speech.rate=1;
+ window.speechSynthesis.speak(speech);
+}
+
+function reply(text){
+ addMessage(text,"bot");
+ speak(text);
+ state.textContent="SYSTEM ONLINE";
+ orb.classList.remove("listening");
+}
+
+function startListening(){
+ const SpeechRecognition =
+ window.SpeechRecognition || window.webkitSpeechRecognition;
+
+ if(!SpeechRecognition){
+  reply("Aapke browser mein voice recognition supported nahi hai. Chrome mein website kholkar try karein.");
+  return;
+ }
+
+ const recognition=new SpeechRecognition();
+ recognition.lang="hi-IN";
+ recognition.continuous=false;
+ recognition.interimResults=false;
+
+ recognition.onstart=()=>{
+  state.textContent="LISTENING...";
+  orb.classList.add("listening");
+ };
+
+ recognition.onresult=(event)=>{
+  const text=event.results[0][0].transcript;
+  addMessage(text,"user");
+  processCommand(text);
+ };
+
+ recognition.onerror=(event)=>{
+  state.textContent="MIC ERROR: "+event.error;
+  orb.classList.remove("listening");
+ };
+
+ recognition.onend=()=>{
+  orb.classList.remove("listening");
+  if(state.textContent==="LISTENING..."){
+   state.textContent="SYSTEM READY";
+  }
+ };
+
+ try{recognition.start();}
+ catch(e){state.textContent="MICROPHONE BUSY";}
+}
+
+function stopSpeaking(){
+ window.speechSynthesis.cancel();
+ state.textContent="VOICE STOPPED";
+ orb.classList.remove("listening");
+}
+
+function processCommand(text){
+ const q=text.toLowerCase().trim();
+
+ if(q.includes("time")||q.includes("समय")||q.includes("बजे")){
+  reply("Abhi samay hai "+new Date().toLocaleTimeString("en-IN"));
+ }
+
+ else if(q.includes("date")||q.includes("तारीख")){
+  reply("Aaj ki date hai "+new Date().toLocaleDateString("en-IN"));
+ }
+
+ else if(q.includes("youtube")){
+  reply("YouTube khol raha hoon.");
+  setTimeout(()=>window.open("https://youtube.com","_blank"),700);
+ }
+
+ else if(q.includes("google")){
+  reply("Google khol raha hoon.");
+  setTimeout(()=>window.open("https://google.com","_blank"),700);
+ }
+
+ else if(q.startsWith("remember ")||q.startsWith("याद रखो")){
+  const notes=JSON.parse(localStorage.getItem("jarvis_notes")||"[]");
+  notes.push(text);
+  localStorage.setItem("jarvis_notes",JSON.stringify(notes));
+  reply("Kapil, maine ye baat yaad rakh li hai.");
+ }
+
+ else if(q.includes("notes dikhao")||q.includes("show notes")){
+  const notes=JSON.parse(localStorage.getItem("jarvis_notes")||"[]");
+  reply(notes.length?notes.join(". "):"Abhi koi notes saved nahi hain.");
+ }
+
+ else if(q.includes("namaste")||q.includes("hello")){
+  reply("Namaste Kapil! Aap kaise hain? Main aapki madad ke liye ready hoon.");
+ }
+
+ else if(q.includes("who are you")||q.includes("tum kaun ho")){
+  reply("Main Kapil JARVIS Professional hoon. Aapka personal assistant.");
+ }
+
+ else{
+  reply("Kapil, maine aapki baat sun li, lekin is command ke liye mujhe AI Brain se connect karna hoga.");
+ }
+}
+
+function sendMessage(){
+ const input=document.getElementById("message");
+ const text=input.value.trim();
+ if(!text)return;
+
+ addMessage(text,"user");
+ input.value="";
+ processCommand(text);
+}
+</script>
+
+</body>
+</html>
+
+
